@@ -75,22 +75,8 @@ namespace MyCompany.Observability.Extensions
                     }
                 }
                 
-                // Add console logging if enabled in options
-                if (options.Logging?.EnableConsoleLogging == true)
-                {
-#if NETFRAMEWORK
-                    // For .NET Framework, add Debug provider for Visual Studio Output window with JSON formatting
-                    builder.AddDebug();
-                    // Also add EventLog provider for Windows Event Log (optional)
-                    // builder.AddEventLog();
-#else
-                    builder.AddConsole(console =>
-                    {
-                        console.FormatterName = "json";
-                    });
-                    builder.AddJsonConsole();
-#endif
-                }
+                // Console logging is handled by OpenTelemetry console exporter with redaction processor
+                // Traditional console logging is disabled to avoid duplicate entries
                 
                 // Configure structured logging to always format as JSON
                 builder.Configure(options => 
@@ -233,6 +219,14 @@ namespace MyCompany.Observability.Extensions
                             otlpOptions.Headers += $"{header.Key}={header.Value},";
                         }
                     });
+
+                // Add redaction processor for sensitive data
+                if (options.EnableRedaction)
+                {
+                    logging.AddProcessor(provider => 
+                        new MyCompany.Observability.Processor.MyRedactionProcessor(
+                            provider.GetRequiredService<IRedactionService>()));
+                }
             });
 
             return services;

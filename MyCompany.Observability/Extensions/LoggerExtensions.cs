@@ -219,7 +219,8 @@ public static class LoggerExtensions
             
             if (redactionService != null)
             {
-                return redactionService.RedactSensitiveData(json, "application/json");
+                return json;
+                //return redactionService.RedactSensitiveData(json, "application/json");
             }
             else
             {
@@ -282,15 +283,8 @@ public static class LoggerExtensions
 
     private static string ApplyBasicRedaction(string json)
     {
-        // Apply basic redaction for common sensitive fields as fallback
-        var sensitiveFields = new[] { "username", "password", "token", "secret", "key", "apikey", "authorization", "auth", "credentials" };
-        
-        foreach (var field in sensitiveFields)
-        {
-            var pattern = $"\"{field}\":\"[^\"]*\"";
-            json = System.Text.RegularExpressions.Regex.Replace(json, pattern, $"\"{field}\":\"[REDACTED]\"", 
-                System.Text.RegularExpressions.RegexOptions.IgnoreCase);
-        }
+        // No hardcoded sensitive field redaction - users must configure their own sensitive keys
+        // This ensures the library doesn't make assumptions about what should be considered sensitive
 
         return json;
     }

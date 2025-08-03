@@ -428,7 +428,7 @@ namespace MyCompany.Observability.Framework
                         if (string.IsNullOrEmpty(body))
                             return null;
 
-                        return _redactionService?.RedactSensitiveData(body, request.ContentType ?? "application/json");
+                        return _redactionService?.RedactSensitiveData(body, request.ContentType ?? "application/json", isHttpContent: true);
                     }
                 }
 
@@ -482,7 +482,7 @@ namespace MyCompany.Observability.Framework
                     }
 
                     _logger?.LogDebug("Using captured response body of length {Length}", capturedBody.Length);
-                    return _redactionService?.RedactSensitiveData(capturedBody, capturedContentType ?? "application/json");
+                    return _redactionService?.RedactSensitiveData(capturedBody, capturedContentType ?? "application/json", isHttpContent: true);
                 }
 
                 // If still not captured, log all context.Items for diagnostics
@@ -730,7 +730,7 @@ namespace MyCompany.Observability.Framework
                         var body = await reader.ReadToEndAsync().ConfigureAwait(false);
                         request.InputStream.Position = originalPosition;
 
-                        return string.IsNullOrEmpty(body) ? null : _redactionService?.RedactSensitiveData(body, request.ContentType ?? "application/json");
+                        return string.IsNullOrEmpty(body) ? null : _redactionService?.RedactSensitiveData(body, request.ContentType ?? "application/json", isHttpContent: true);
                     }
                 }
                 return "[Stream not seekable]";
@@ -754,7 +754,7 @@ namespace MyCompany.Observability.Framework
                 var capturedBody = context.Items?["CapturedResponseBody"] as string;
                 if (!string.IsNullOrEmpty(capturedBody))
                 {
-                    return _redactionService?.RedactSensitiveData(capturedBody, response.ContentType ?? "application/json");
+                    return _redactionService?.RedactSensitiveData(capturedBody, response.ContentType ?? "application/json", isHttpContent: true);
                 }
                 return "[Not captured]";
             }
@@ -788,7 +788,6 @@ namespace MyCompany.Observability.Framework
             _context = context;
             _captureStream = new MemoryStream();
 
-            System.Diagnostics.Debug.WriteLine($"[ResponseCapturingFilter] Created for {context.Request.HttpMethod} {context.Request.Url?.AbsolutePath}");
         }
 
         public override bool CanRead => _originalFilter.CanRead;
@@ -811,8 +810,6 @@ namespace MyCompany.Observability.Framework
                 var bytesToCapture = Math.Min(count, (int)(32768 - _captureStream.Length));
                 _captureStream.Write(buffer, offset, bytesToCapture);
 
-                var contentPreview = Encoding.UTF8.GetString(buffer, offset, Math.Min(bytesToCapture, 100));
-                System.Diagnostics.Debug.WriteLine($"[ResponseFilter] Wrote {bytesToCapture} bytes: {contentPreview}...");
 
                 StoreCurrentCapture();
             }

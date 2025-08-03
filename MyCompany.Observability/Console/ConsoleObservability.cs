@@ -54,7 +54,8 @@ namespace MyCompany.Observability.Console
 
             services.AddLogging(builder =>
             {
-                builder.AddConsole();
+                // Console logging is handled by OpenTelemetry console exporter with redaction processor
+                // Traditional console logging is disabled to avoid duplicate entries
                 builder.SetMinimumLevel((Microsoft.Extensions.Logging.LogLevel)options.LogLevel);
             });
 
@@ -150,6 +151,14 @@ namespace MyCompany.Observability.Console
                                 otlpOptions.Headers += $"{header.Key}={header.Value},";
                             }
                         });
+
+                    // Add redaction processor for sensitive data
+                    if (options.EnableRedaction)
+                    {
+                        logging.AddProcessor(provider => 
+                            new MyCompany.Observability.Processor.MyRedactionProcessor(
+                                provider.GetRequiredService<IRedactionService>()));
+                    }
                 });
 
             return services;

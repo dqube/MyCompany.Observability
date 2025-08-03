@@ -72,8 +72,8 @@ namespace MyCompany.Observability.Configuration
             }
             else
             {
-                // Fallback to basic defaults if not configured
-                options.Redaction.SensitiveKeys = new List<string> { "password", "token", "secret", "key" };
+                // No fallback defaults - users must explicitly configure sensitive keys
+                options.Redaction.SensitiveKeys = new List<string>();
             }
             
             var redactionText = ConfigurationManager.AppSettings[$"{sectionName}:Redaction:RedactionText"];

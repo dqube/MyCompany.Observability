@@ -95,7 +95,7 @@ namespace MyCompany.Observability.Handlers
                 return null;
 
             var body = await request.Content.ReadAsStringAsync();
-            return _redactionService.RedactSensitiveData(body, contentType);
+            return _redactionService.RedactSensitiveData(body, contentType, isHttpContent: true);
         }
 
         private async Task<string> GetHttpResponseBodyAsync(System.Net.Http.HttpResponseMessage response)
@@ -108,7 +108,7 @@ namespace MyCompany.Observability.Handlers
                 return null;
 
             var body = await response.Content.ReadAsStringAsync();
-            return _redactionService.RedactSensitiveData(body, contentType);
+            return _redactionService.RedactSensitiveData(body, contentType, isHttpContent: true);
         }
 
         private bool ShouldLogBody(string contentType)

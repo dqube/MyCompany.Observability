@@ -24,24 +24,22 @@ namespace WebApplication1.Controllers
         // GET api/values
         public IEnumerable<string> Get()
         {
-            _logger.LogInformation("Starting to process GET request for all values");
             var userDetails = new { username = "DemoUser", role = "User", password = "test" };
             _logger.LogInformation("User details: {@UserDetails}", userDetails);
+            _logger.LogInformation("<secret>");
+            _logger.LogInformation("User login with password=secret123");
             // Demonstrate that Activity.Current is available and working
             var currentActivity = Activity.Current;
             if (currentActivity != null)
             {
-                _logger.LogInformation("Activity.Current is available with ID: {ActivityId}", currentActivity.Id);
                 currentActivity.AddTag("custom.operation", "get_all_values");
                 currentActivity.AddEvent(new ActivityEvent("Processing GET request for all values"));
             }
             else
             {
-                _logger.LogWarning("Activity.Current is null - tracing may not be working properly");
             }
 
             var result = new string[] { "value1", "value2" };
-            _logger.LogInformation("Returning {Count} values", result.Length);
             
             return result;
         }

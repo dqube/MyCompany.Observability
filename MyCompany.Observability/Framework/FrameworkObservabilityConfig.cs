@@ -42,11 +42,9 @@ namespace MyCompany.Observability.Framework
 
                     _isInitialized = true;
 
-                    System.Diagnostics.Debug.WriteLine($"Framework observability initialized for service: {_options.ServiceName}");
                 }
                 catch (Exception ex)
                 {
-                    System.Diagnostics.Debug.WriteLine($"Failed to initialize framework observability: {ex}");
                     throw;
                 }
             }
@@ -77,11 +75,9 @@ namespace MyCompany.Observability.Framework
 
                     _isInitialized = true;
 
-                    System.Diagnostics.Debug.WriteLine($"Framework observability initialized for service: {_options.ServiceName}");
                 }
                 catch (Exception ex)
                 {
-                    System.Diagnostics.Debug.WriteLine($"Failed to initialize framework observability: {ex}");
                     throw;
                 }
             }
@@ -155,11 +151,9 @@ namespace MyCompany.Observability.Framework
                     _tracingService = null;
                     _metricsService = null;
 
-                    System.Diagnostics.Debug.WriteLine("Framework observability cleanup completed");
                 }
                 catch (Exception ex)
                 {
-                    System.Diagnostics.Debug.WriteLine($"Error during framework observability cleanup: {ex}");
                 }
             }
         }

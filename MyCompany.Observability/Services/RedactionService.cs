@@ -10,7 +10,7 @@ namespace MyCompany.Observability.Services
 {
     public interface IRedactionService
     {
-        string RedactSensitiveData(string content, string contentType = "application/json");
+        string RedactSensitiveData(string content, string contentType = "application/json", bool isHttpContent = false);
         Dictionary<string, string> RedactHeaders(Dictionary<string, string> headers);
         string RedactQueryString(string queryString);
     }
@@ -23,14 +23,37 @@ namespace MyCompany.Observability.Services
         public RedactionService(RedactionOptions options)
         {
             _options = options ?? throw new ArgumentNullException(nameof(options));
-            var pattern = string.Join("|", _options.SensitiveKeys.Select(k => $@"""{Regex.Escape(k)}"""));
-            _jsonPropertyRegex = new Regex($@"({pattern})\s*:\s*""[^""]*""", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+            
+            // Only create regex if we have sensitive keys
+            if (_options.SensitiveKeys != null && _options.SensitiveKeys.Count > 0)
+            {
+                var pattern = string.Join("|", _options.SensitiveKeys.Select(k => $@"""{Regex.Escape(k)}"""));
+                _jsonPropertyRegex = new Regex($@"({pattern})\s*:\s*""[^""]*""", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+            }
+            else
+            {
+                // Create a regex that never matches anything
+                _jsonPropertyRegex = new Regex(@"(?!.*)", RegexOptions.Compiled);
+            }
         }
 
-        public string RedactSensitiveData(string content, string contentType = "application/json")
+        public string RedactSensitiveData(string content, string contentType = "application/json", bool isHttpContent = false)
         {
-            if (string.IsNullOrEmpty(content) || !_options.RedactRequestBody && !_options.RedactResponseBody)
+            if (string.IsNullOrEmpty(content))
                 return content;
+                
+            // For HTTP request/response bodies, check the specific redaction flags
+            // For other content (like log messages), always attempt redaction if sensitive keys are configured
+            if (isHttpContent && !_options.RedactRequestBody && !_options.RedactResponseBody)
+            {
+                return content;
+            }
+                
+            // If no sensitive keys are configured, no redaction needed
+            if (_options.SensitiveKeys == null || _options.SensitiveKeys.Count == 0)
+            {
+                return content;
+            }
 
             try
             {
@@ -188,8 +211,22 @@ namespace MyCompany.Observability.Services
         {
             foreach (var sensitiveKey in _options.SensitiveKeys)
             {
-                var pattern = $@"{Regex.Escape(sensitiveKey)}\s*[=:]\s*\S+";
-                content = Regex.Replace(content, pattern, $"{sensitiveKey}={_options.RedactionText}", RegexOptions.IgnoreCase);
+                // Pattern 1: Key=Value or Key:Value patterns (e.g., "password=secret123" or "token: abc123")
+                var keyValuePattern = $@"{Regex.Escape(sensitiveKey)}\s*[=:]\s*\S+";
+                content = Regex.Replace(content, keyValuePattern, $"{sensitiveKey}={_options.RedactionText}", RegexOptions.IgnoreCase);
+                
+                // Pattern 2: If the entire content contains the sensitive key
+                if (content.IndexOf(sensitiveKey, StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    // Pattern 3: Replace any occurrence of the sensitive key word itself
+                    content = Regex.Replace(content, Regex.Escape(sensitiveKey), _options.RedactionText, RegexOptions.IgnoreCase);
+                }
+                
+                // Pattern 4: If content is exactly a sensitive value, redact the whole thing
+                if (content.Equals(sensitiveKey, StringComparison.OrdinalIgnoreCase))
+                {
+                    content = _options.RedactionText;
+                }
             }
             return content;
         }

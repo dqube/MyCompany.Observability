@@ -174,7 +174,7 @@ namespace MyCompany.Observability.Middleware
                 return null;
 
             var body = Encoding.UTF8.GetString(buffer, 0, bytesRead);
-            return _redactionService.RedactSensitiveData(body, request.ContentType);
+            return _redactionService.RedactSensitiveData(body, request.ContentType, isHttpContent: true);
         }
 
         private async Task<string> GetResponseBodyAsync(HttpResponse response)
@@ -192,7 +192,7 @@ namespace MyCompany.Observability.Middleware
                 return null;
 
             var body = Encoding.UTF8.GetString(buffer, 0, bytesRead);
-            return _redactionService.RedactSensitiveData(body, response.ContentType);
+            return _redactionService.RedactSensitiveData(body, response.ContentType, isHttpContent: true);
         }
 
         private bool ShouldLogBody(string contentType)

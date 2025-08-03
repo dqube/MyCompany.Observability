@@ -98,3 +98,4 @@ StyleCopReport.xml
 
 # JetBrains Rider
 *.sln.iml
+/nul
